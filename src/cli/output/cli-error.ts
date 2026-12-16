@@ -20,6 +20,8 @@ import {
 } from '../orchestration/recovery/runtime-compatibility'
 import { linearNotConnectedRecovery } from '../linear/linear-not-connected-recovery'
 import { computerSidecarExitRecovery } from '../computer/computer-sidecar-exit-recovery'
+import { isPathOutsideAllowedDirectoriesError } from '../../shared/file-access/local-file-access'
+import { FILE_OPEN_SYMLINK_HINT } from '../specs/file'
 import { repoListNextStep } from '../projects/repo-list-next-step'
 
 type ContextRecovery = { nextSteps: readonly string[] } & Record<string, unknown>
@@ -43,6 +45,10 @@ function contextRecovery(error: unknown, context: CliErrorContext): ContextRecov
   }
   if (code === 'linear_not_connected') {
     return linearNotConnectedRecovery(context.remoteServer)
+  }
+  const openingFile = context.commandPath?.join(' ') === 'file open'
+  if (openingFile && isPathOutsideAllowedDirectoriesError(error)) {
+    return { nextSteps: [FILE_OPEN_SYMLINK_HINT] }
   }
   // A remote handle sent locally looks stale rather than missing a flag.
   if (
